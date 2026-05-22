@@ -78,4 +78,36 @@ export const fetchTopProducts = async (startDate, endDate, limit = 10) => {
     return response.data;
 };
 
+// топ кофеен по заказам
+export const fetchTopShopsByDate = async (date, limit = 5) => {
+    const response = await api.get(`/top-shops-by-date/${date}`, {
+        params: { limit }
+    });
+    return response.data;
+};
+
+// топ кофеен по выручке
+export const fetchTopShopsByRevenue = async (date, limit = 5) => {
+    const response = await api.get(`/top-shops-by-revenue/${date}`, {
+        params: { limit }
+    });
+    return response.data;
+};
+
+// топ продуктов для кофейни по заказам/выручке
+export const fetchTopProductsByDateForShop = async (shopId, date, limit = 5) => {
+    const response = await api.get(`/shops/${shopId}/top-products-by-date/${date}`, {
+        params: { limit }
+    });
+    return response.data;
+};
+
+// топ товаров по времени (в часах пик)
+export const fetchTopProductsByHourForShop = async (shopId, hour, startDate, endDate, limit = 5) => {
+    const response = await api.get(`/shops/${shopId}/top-products-by-hour/${hour}`, {
+        params: { startDate, endDate, limit }
+    });
+    return response.data;
+};
+
 export default api;

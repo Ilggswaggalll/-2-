@@ -8,9 +8,9 @@
 export function CoffeeShopsTable({ data, onShopClick }) {
     if (!data || !Array.isArray(data) || data.length === 0) {
         return (
-            <div className="bg-neutral-800 rounded-lg shadow-lg p-6 border border-neutral-700">
-                <h3 className="text-xl text-white mb-4">Рейтинг кофеен</h3>
-                <div className="text-neutral-400 text-center py-12">Нет данных о кофейнях</div>
+            <div className="bg-neutral-800 rounded-lg shadow-lg p-4 border border-neutral-700">
+                <h3 className="text-lg text-white mb-3">Рейтинг кофеен</h3>
+                <div className="text-neutral-400 text-center py-8 text-sm">Нет данных о кофейнях</div>
             </div>
         );
     }
@@ -25,26 +25,28 @@ export function CoffeeShopsTable({ data, onShopClick }) {
     const maxOrders = Math.max(...shopsWithNumbers.map(shop => shop.total_orders || 0));
 
     return (
-        <div className="bg-neutral-800 rounded-lg shadow-lg p-6 border border-neutral-700">
-            <h3 className="text-xl text-white mb-4">Рейтинг кофеен</h3>
-            <div className="space-y-4">
+        <div className="bg-neutral-800 rounded-lg shadow-lg p-4 border border-neutral-700">
+            <h3 className="text-lg text-white mb-3">Рейтинг кофеен</h3>
+            <div className="space-y-2">
                 {shopsWithNumbers.map((shop, index) => (
                     <div
                         key={shop.id || index}
-                        className="space-y-2 cursor-pointer transition-all duration-200 hover:bg-neutral-700/50 rounded-lg p-2 -m-2"
-                        onClick={() => onShopClick(shop.id, shop.name)}
+                        className="cursor-pointer transition-all duration-200 hover:bg-neutral-700/50 rounded-lg p-2"
+                        onClick={() => onShopClick(shop.id, shop.name, shop.description,
+                            shop.address, shop.opening_time, shop.closing_time, shop.coffee_shop_image,
+                            shop.latitude, shop.longitude)}
                     >
                         <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <span className="text-lg text-cyan-400 w-6">{index + 1}</span>
-                                <span className="text-white font-medium">{shop.name || 'Без названия'}</span>
+                            <div className="flex items-center gap-2">
+                                <span className="text-cyan-400 font-bold w-5 text-sm">{index + 1}</span>
+                                <span className="text-white text-sm font-medium truncate max-w-[160px]">{shop.name || 'Без названия'}</span>
                             </div>
-                            <div className="text-right">
-                                <div className="text-white">{shop.total_orders || 0} заказов</div>
-                                <div className="text-sm text-neutral-400">₽{(shop.total_revenue || 0).toLocaleString()}</div>
+                            <div className="text-right text-xs">
+                                <div className="text-white">{shop.total_orders || 0} зак.</div>
+                                <div className="text-neutral-400">₽{(shop.total_revenue || 0).toLocaleString()}</div>
                             </div>
                         </div>
-                        <div className="bg-neutral-700 rounded-full h-2 overflow-hidden">
+                        <div className="bg-neutral-700 rounded-full h-1.5 overflow-hidden mt-1">
                             <div
                                 className="bg-cyan-400 h-full transition-all duration-300"
                                 style={{ width: `${((shop.total_orders || 0) / maxOrders) * 100}%` }}

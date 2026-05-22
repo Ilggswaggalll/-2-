@@ -71,6 +71,40 @@ class DashboardController {
         }
     };
 
+    getTopShopsByDate = async (req, res) => {
+        try {
+            const { date } = req.params;
+            const limit = parseInt(req.query.limit) || 5;
+
+            const shops = await this.analyticsService.getTopShopsByDate(date, limit);
+            res.json(shops);
+        } catch (error) {
+            res.status(500).json({ error: error.message });
+        }
+    };
+
+    getTopShopsByRevenue = async (req, res) => {
+        try {
+            const { date } = req.params;
+            const limit = parseInt(req.query.limit) || 5;
+
+            const shops = await this.analyticsService.getTopShopsByRevenue(date, limit);
+            res.json(shops);
+        } catch (error) {
+            res.status(500).json({ error: error.message });
+        }
+    };
+
+    getTopShopsByHourInPeriod = async (req, res) => {
+        try {
+            const { hour, startDate, endDate, limit = 5 } = req.query;
+            const shops = await this.analyticsService.getTopShopsByHourInPeriod(hour, startDate, endDate, parseInt(limit));
+            res.json(shops);
+        } catch (error) {
+            res.status(500).json({ error: error.message });
+        }
+    };
+
     getForecast = async (req, res) => {
         try {
             const metricType = req.params.metricType; // 'orders' or 'revenue'
@@ -192,6 +226,30 @@ class DashboardController {
             const result = await pool.query(query, [filters.startDate, filters.endDate, limit]);
 
             res.json(result.rows);
+        } catch (error) {
+            res.status(500).json({ error: error.message });
+        }
+    };
+
+    getTopProductsByDateForShop = async (req, res) => {
+        try {
+            const { shopId, date } = req.params;
+            const limit = parseInt(req.query.limit) || 5;
+            const products = await this.analyticsService.getTopProductsByDateForShop(shopId, date, limit);
+            res.json(products);
+        } catch (error) {
+            res.status(500).json({ error: error.message });
+        }
+    };
+
+    getTopProductsByHourForShop = async (req, res) => {
+        try {
+            const { shopId, hour } = req.params;
+            const { startDate, endDate, limit = 5 } = req.query;
+            const products = await this.analyticsService.getTopProductsByHourForShop(
+                shopId, hour, startDate, endDate, parseInt(limit)
+            );
+            res.json(products);
         } catch (error) {
             res.status(500).json({ error: error.message });
         }

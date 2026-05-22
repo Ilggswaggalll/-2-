@@ -9,17 +9,20 @@ class ForecastCalculator {
         }
 
         const forecast = [];
-        // Копируем исходные данные, чтобы не мутировать оригинал
-        const dataCopy = [...historicalData];
+        // Используем копию исторических данных для последовательного прогноза
+        const workingData = [...historicalData];
 
         for (let i = 0; i < daysToForecast; i++) {
-            // Берем последние windowSize значений из ОРИГИНАЛЬНЫХ исторических данных
-            const windowStart = Math.max(0, historicalData.length - this.windowSize + i);
-            const windowData = historicalData.slice(windowStart);
+            // Берем последние windowSize значений из рабочего массива
+            const windowStart = Math.max(0, workingData.length - this.windowSize);
+            const windowData = workingData.slice(windowStart);
 
-            // Если окно меньше windowSize, берем что есть
             const avg = windowData.reduce((a, b) => a + b, 0) / windowData.length;
-            forecast.push(Math.round(avg * 100) / 100);
+            const roundedAvg = Math.round(avg * 100) / 100;
+            forecast.push(roundedAvg);
+
+            // Добавляем прогнозное значение для следующей итерации
+            workingData.push(roundedAvg);
         }
 
         return forecast;
@@ -27,10 +30,9 @@ class ForecastCalculator {
 
     calculateConfidenceInterval(historicalData, forecast) {
         if (!historicalData || historicalData.length < 3) {
-            // Если мало данных, делаем интервал ±20%
             return {
-                lower: forecast.map(v => Math.max(0, v * 0.8)),
-                upper: forecast.map(v => v * 1.2)
+                lower: forecast.map(v => Math.max(0, v * 0.7)),
+                upper: forecast.map(v => v * 1.3)
             };
         }
 
@@ -38,13 +40,11 @@ class ForecastCalculator {
         const variance = historicalData.map(x => Math.pow(x - mean, 2)).reduce((a, b) => a + b, 0) / historicalData.length;
         let stdDev = Math.sqrt(variance);
 
-        // Если стандартное отклонение слишком маленькое, делаем его 15% от среднего
-        if (stdDev < mean * 0.1) {
+        if (stdDev < mean * 0.1 || stdDev === 0) {
             stdDev = mean * 0.15;
         }
 
-        const zScore = 1.28; // для 80% доверительного интервала
-
+        const zScore = 1.28;
         const marginOfError = zScore * stdDev;
 
         return {

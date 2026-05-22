@@ -35,6 +35,26 @@ class AnalyticsService {
         return await this.repository.getCoffeeshopsList(startDate, endDate, page, limit, sortBy);
     }
 
+    async getTopShopsByDate(date, limit = 5) {
+        return await this.repository.getTopShopsByDate(date, limit);
+    }
+
+    async getTopShopsByRevenue(date, limit = 5) {
+        return await this.repository.getTopShopsByRevenue(date, limit);
+    }
+
+    async getTopShopsByHourInPeriod(hour, startDate, endDate, limit = 5) {
+        return await this.repository.getTopShopsByHourInPeriod(hour, startDate, endDate, limit);
+    }
+
+    async getTopProductsByDateForShop(shopId, date, limit = 5) {
+        return await this.repository.getTopProductsByDateForShop(shopId, date, limit);
+    }
+
+    async getTopProductsByHourForShop(shopId, hour, startDate, endDate, limit = 5) {
+        return await this.repository.getTopProductsByHourForShop(shopId, hour, startDate, endDate, limit);
+    }
+
     async getTopProductsByShop(shopId, filters, limit = 5) {
         return await this.repository.getTopProductsByShop(
             shopId,
@@ -100,34 +120,39 @@ class AnalyticsService {
     }
 
     async getForecast(metricType, filters, shopId = null, daysToForecast = 7) {
-        const historical = await this.repository.getHistoricalData(metricType, 30, shopId);
+        // Используем даты из filters (учитываем выбранный период в хедере)
+        const historical = await this.repository.getHistoricalData(
+            metricType,
+            filters.startDate,
+            filters.endDate,  // Используем endDate из фильтра
+            shopId
+        );
 
-        // Берем только реальные исторические значения (первые 30 дней)
         const historicalValues = historical.map(h => h.value);
-
-        console.log('Historical values (raw):', historicalValues);
 
         if (historicalValues.length < 3) {
             return {
-                historicalLabels: historical.map(h => new Date(h.date).toLocaleDateString()),
+                historicalLabels: historical.map(h => h.date),
                 historicalValues: historicalValues,
                 forecastLabels: [],
                 forecastValues: [],
                 confidenceLower: [],
-                confidenceUpper: [],
-                error: 'Недостаточно данных для прогноза (нужно минимум 3 дня)'
+                confidenceUpper: []
             };
         }
 
         const forecastValues = this.forecastCalculator.movingAverage(historicalValues, daysToForecast);
         const confidence = this.forecastCalculator.calculateConfidenceInterval(historicalValues, forecastValues);
 
-        // Генерируем даты для прогноза
-        const lastDate = new Date();
+        // Генерируем даты прогноза, начиная с последней даты исторических данных
+        const lastHistoricalDate = historical.length > 0
+            ? new Date(historical[historical.length - 1].date)
+            : new Date();
+
         const forecastLabels = [];
         for (let i = 1; i <= daysToForecast; i++) {
-            const d = new Date();
-            d.setDate(lastDate.getDate() + i);
+            const d = new Date(lastHistoricalDate);
+            d.setDate(lastHistoricalDate.getDate() + i);
             forecastLabels.push(d.toLocaleDateString());
         }
 
@@ -136,8 +161,8 @@ class AnalyticsService {
             historicalValues: historicalValues,
             forecastLabels: forecastLabels,
             forecastValues: forecastValues,
-            confidenceLower: confidence.lower,
-            confidenceUpper: confidence.upper
+            confidenceLower: confidence.lower.slice(0, daysToForecast),
+            confidenceUpper: confidence.upper.slice(0, daysToForecast)
         };
     }
 }

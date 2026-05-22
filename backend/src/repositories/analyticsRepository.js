@@ -66,6 +66,64 @@ class AnalyticsRepository {
         return result.rows;
     }
 
+
+    async getTopShopsByDate(date, limit = 5) {
+        const query = `
+        SELECT 
+            cs.id,
+            cs.name,
+            COUNT(o.id) as orders
+        FROM coffee_shops cs
+        JOIN orders o ON cs.id = o.coffee_shop_id
+        WHERE DATE(o.created_at) = $1
+        GROUP BY cs.id, cs.name
+        ORDER BY orders DESC
+        LIMIT $2
+    `;
+
+        const result = await pool.query(query, [date, limit]);
+        return result.rows;
+    }
+
+    async getTopShopsByRevenue(date, limit = 5) {
+        const query = `
+        SELECT 
+            cs.id,
+            cs.name,
+            COALESCE(SUM(o.total_amount), 0) as revenue
+        FROM coffee_shops cs
+        JOIN orders o ON cs.id = o.coffee_shop_id
+        WHERE DATE(o.created_at) = $1
+        GROUP BY cs.id, cs.name
+        ORDER BY revenue DESC
+        LIMIT $2
+    `;
+
+        const result = await pool.query(query, [date, limit]);
+        return result.rows;
+    }
+
+    async getTopShopsByHourInPeriod(hour, startDate, endDate, limit = 5) {
+        const hourValue = hour.includes(':') ? parseInt(hour.split(':')[0]) : parseInt(hour);
+
+        const query = `
+        SELECT 
+            cs.id,
+            cs.name,
+            COUNT(o.id) as orders
+        FROM coffee_shops cs
+        JOIN orders o ON cs.id = o.coffee_shop_id
+        WHERE EXTRACT(HOUR FROM o.created_at) = $1
+        AND o.created_at BETWEEN $2 AND $3
+        GROUP BY cs.id, cs.name
+        ORDER BY orders DESC
+        LIMIT $4
+    `;
+
+        const result = await pool.query(query, [hourValue, startDate, endDate, limit]);
+        return result.rows;
+    }
+
     async getCoffeeshopsList(startDate, endDate, page = 1, limit = 10, sortBy = 'orders') {
         const offset = (page - 1) * limit;
 
@@ -73,7 +131,13 @@ class AnalyticsRepository {
             SELECT
                 cs.id,
                 cs.name,
+                cs.description,
                 cs.address,
+                cs.latitude,
+                cs.longitude,
+                cs.opening_time,
+                cs.closing_time,
+                cs.coffee_shop_image,
                 COUNT(o.id) as total_orders,
                 COALESCE(SUM(o.total_amount), 0) as total_revenue
             FROM coffee_shops cs
@@ -169,26 +233,72 @@ class AnalyticsRepository {
         return result.rows;
     }
 
-    async getHistoricalData(metricType, daysBack = 30, shopId = null) {
+    async getHistoricalData(metricType, startDate, endDate, shopId = null) {
         const query = `
-            SELECT
-                DATE_TRUNC('day', created_at) as date,
-        COUNT(*) as orders,
-        SUM(total_amount) as revenue
-            FROM orders
-            WHERE created_at >= NOW() - INTERVAL '${daysBack} days'
-                ${shopId ? `AND coffee_shop_id = '${shopId}'` : ''}
-            GROUP BY date
-            ORDER BY date
-        `;
+        SELECT 
+            DATE_TRUNC('day', created_at) as date,
+            COUNT(*) as orders,
+            SUM(total_amount) as revenue
+        FROM orders
+        WHERE created_at BETWEEN $1 AND $2
+        ${shopId ? `AND coffee_shop_id = '${shopId}'` : ''}
+        GROUP BY date
+        ORDER BY date
+    `;
 
-        const result = await pool.query(query);
+        const result = await pool.query(query, [startDate, endDate]);
 
         if (metricType === 'orders') {
-            return result.rows.map(r => ({ date: r.date, value: parseInt(r.orders) }));
+            return result.rows.map(r => ({
+                date: r.date,
+                value: parseInt(r.orders)
+            }));
         } else {
-            return result.rows.map(r => ({ date: r.date, value: parseInt(r.revenue) }));
+            return result.rows.map(r => ({
+                date: r.date,
+                value: parseInt(r.revenue)
+            }));
         }
+    }
+
+    // Топ-5 товаров по дате для конкретной кофейни
+    async getTopProductsByDateForShop(shopId, date, limit = 5) {
+        const query = `
+        SELECT 
+            mi.name as name,
+            SUM(oi.quantity) as total_quantity
+        FROM menu_items mi
+        JOIN order_items oi ON mi.id = oi.menu_item_id
+        JOIN orders o ON oi.order_id = o.id
+        WHERE o.coffee_shop_id = $1
+        AND DATE(o.created_at) = $2
+        GROUP BY mi.id, mi.name
+        ORDER BY total_quantity DESC
+        LIMIT $3
+    `;
+        const result = await pool.query(query, [shopId, date, limit]);
+        return result.rows;
+    }
+
+// Топ-5 товаров по часу для конкретной кофейни
+    async getTopProductsByHourForShop(shopId, hour, startDate, endDate, limit = 5) {
+        const hourValue = hour.includes(':') ? parseInt(hour.split(':')[0]) : parseInt(hour);
+        const query = `
+        SELECT 
+            mi.name as name,
+            SUM(oi.quantity) as total_quantity
+        FROM menu_items mi
+        JOIN order_items oi ON mi.id = oi.menu_item_id
+        JOIN orders o ON oi.order_id = o.id
+        WHERE o.coffee_shop_id = $1
+        AND EXTRACT(HOUR FROM o.created_at) = $2
+        AND o.created_at BETWEEN $3 AND $4
+        GROUP BY mi.id, mi.name
+        ORDER BY total_quantity DESC
+        LIMIT $5
+    `;
+        const result = await pool.query(query, [shopId, hourValue, startDate, endDate, limit]);
+        return result.rows;
     }
 }
 

@@ -5,3 +5,30 @@
 .cursor-pointer {
     cursor: pointer;
 }
+
+.ymaps-2-1-79-balloon__close {
+    display: none !important;
+}
+
+.ymaps-2-1-79-balloon__close-button {
+    display: none !important;
+}
+
+/* Скрываем обёртку, которая создаёт отступ */
+.ymaps-2-1-79-balloon__close + div {
+    display: none !important;
+}
+
+/* Или более универсально — убираем правый паддинг у балуна */
+.ymaps-2-1-79-balloon__content {
+    padding-right: 0 !important;
+}
+.ymaps-2-1-79-balloon__close {
+    display: none !important;
+}
+
+/* Убираем правый отступ у контента */
+.ymaps-2-1-79-balloon__content {
+    margin-right: 6px !important;
+    padding-right: 6px !important;
+}

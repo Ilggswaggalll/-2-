@@ -1,6 +1,6 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
-export function PeakHoursChart({ data }) {
+export function PeakHoursChart({ data, onBarClick }) {
     if (!data || data.length === 0) {
         return (
             <div className="bg-neutral-800 rounded-lg shadow-lg p-6 border border-neutral-700">
@@ -33,18 +33,59 @@ export function PeakHoursChart({ data }) {
         }
     }
 
+    // Обработчик клика по столбцу
+    const handleBarClick = (payload) => {
+        if (!payload || !payload.activePayload || !payload.activePayload[0]) return;
+
+        const hourData = payload.activePayload[0].payload;
+        const hourValue = hourData.hour;
+
+        console.log('Clicked hour:', hourValue);
+
+        if (onBarClick) {
+            onBarClick(hourValue);
+        }
+    };
+
     return (
         <div className="bg-neutral-800 rounded-lg shadow-lg p-6 border border-neutral-700">
             <h3 className="text-xl text-white mb-4">Распределение заказов по часам</h3>
             <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={formattedData}>
+                <BarChart
+                    data={formattedData}
+                    onClick={handleBarClick}
+                >
                     <CartesianGrid strokeDasharray="3 3" stroke="#404040" />
                     <XAxis dataKey="hour" stroke="#a3a3a3" />
                     <YAxis stroke="#a3a3a3" />
                     <Tooltip
+                        cursor={{ fill: '#22d3ee', fillOpacity: 0.2 }}
                         contentStyle={{ backgroundColor: '#262626', border: '1px solid #404040', borderRadius: '0.5rem', color: '#fff' }}
+                        content={({ active, payload, label }) => {
+                            if (!active || !payload || !payload.length) return null;
+                            return (
+                                <div className="bg-neutral-800 border border-neutral-700 rounded-lg p-3 shadow-lg">
+                                    <div className="text-white text-sm font-medium mb-1">
+                                        {label}
+                                    </div>
+                                    <div className="text-cyan-400 text-sm">
+                                        Заказов: {payload[0].value}
+                                    </div>
+                                    <div className="text-neutral-400 text-xs mt-2 pt-1 border-t border-neutral-700">
+                                        💡 Нажмите для детализации
+                                    </div>
+                                </div>
+                            );
+                        }}
                     />
-                    <Bar dataKey="orders" fill="#22d3ee" />
+                    <Bar
+                        dataKey="orders"
+                        fill="#22d3ee"
+                        cursor="pointer"
+                        onMouseEnter={(data, index) => {
+                            // можно добавить эффект при наведении
+                        }}
+                    />
                 </BarChart>
             </ResponsiveContainer>
         </div>
