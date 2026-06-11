@@ -26,3 +26,4 @@ router.get('/forecast/:metricType', controller.getForecast);
 router.get('/comparison', controller.getComparison);
 
 module.exports = router;
+
